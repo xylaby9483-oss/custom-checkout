@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — Secure Checkout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --white: #ffffff;
+      --bg-summary: #f6f6f7;
+      --text: #121212;
+      --text-secondary: #6b6b6b;
+      --text-muted: #8c8c8c;
+      --border: #d9d9d9;
+      --border-input: #949494;
+      --border-focus: #1773b0;
+      --focus-ring: rgba(23, 115, 176, 0.25);
+      --accent: #1773b0;
+      --accent-hover: #125a8a;
+      --success: #108043;
+      --summary-border: #e1e1e1;
+      --radius-sm: 5px;
+      --radius: 8px;
+      --shadow-focus: 0 0 0 1px var(--border-focus), 0 0 0 3px var(--focus-ring);
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --transition: 0.15s ease;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: var(--font);
+      background: var(--white);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ─── Shell: Shopify split ─── */
+    .checkout-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(380px, 42%);
+      min-height: 100vh;
+    }
+
+    @media (max-width: 999px) {
+      .checkout-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ─── Left: form column ─── */
+    .checkout-main {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .checkout-main__inner {
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+      flex: 1;
+    }
+
+    @media (min-width: 1000px) {
+      .checkout-main__inner {
+        margin-left: auto;
+        margin-right: 0;
+        padding: 2.5rem 4rem 3rem 4.5rem;
+      }
+    }
+
+    /* Logo / header */
+    .store-header {
+      margin-bottom: 2rem;
+    }
+
+    .store-logo {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb span.active {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .breadcrumb .sep {
+      color: var(--border);
+      user-select: none;
+    }
+
+    /* Mobile order summary toggle */
+    .mobile-summary-toggle {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      background: var(--bg-summary);
+      border: none;
+      border-bottom: 1px solid var(--summary-border);
+      font-family: inherit;
+      font-size: 0.875rem;
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .mobile-summary-toggle svg {
+      width: 12px;
+      height: 12px;
+      transition: transform var(--transition);
+    }
+
+    .mobile-summary-toggle[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .mobile-summary-total {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 1.125rem;
+    }
+
+    @media (max-width: 999px) {
+      .checkout-shell {
+        display: flex;
+        flex-direction: column;
+      }
+      .mobile-summary-toggle {
+        display: flex;
+        order: 1;
+      }
+      .checkout-sidebar {
+        display: none;
+        order: 2;
+        border-left: none;
+        padding: 0;
+        min-height: auto;
+        position: static;
+      }
+      .checkout-sidebar.is-open {
+        display: block;
+        border-bottom: 1px solid var(--summary-border);
+      }
+      .checkout-main {
+        order: 3;
+      }
+    }
+
+    /* Form sections */
+    .form-section {
+      margin-bottom: 2rem;
+    }
+
+    .form-section__title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .form-section__subtitle {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      margin-top: -0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .field {
+      margin-bottom: 0.75rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 0.375rem;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 48px;
+      padding: 0 0.75rem;
+      background: var(--white);
+      border: 1px solid var(--border-input);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 0.9375rem;
+      font-family: inherit;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+
+    .field input::placeholder {
+      color: #9e9e9e;
+    }
+
+    .field input:hover,
+    .field select:hover {
+      border-color: #6b6b6b;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--border-focus);
+      box-shadow: var(--shadow-focus);
+    }
+
+    .field select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236b6b6b' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.875rem center;
+      padding-right: 2rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 480px) {
+      .row { grid-template-columns: 1fr; }
+    }
+
+    .card-row {
+      grid-template-columns: 1fr 1fr 120px;
+    }
+
+    @media (max-width: 480px) {
+      .card-row { grid-template-columns: 1fr 1fr; }
+      .card-row .field:last-child { grid-column: span 1; }
+    }
+
+    /* Payment card wrapper */
+    .payment-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .payment-box__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.875rem 1rem;
+      background: #fafafa;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .card-icons {
+      display: flex;
+      gap: 0.25rem;
+      align-items: center;
+    }
+
+    .card-icons span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 24px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-size: 0.5rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: -0.02em;
+    }
+
+    .payment-box__body {
+      padding: 1rem;
+    }
+
+    .payment-box__body .field:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Trust badges */
+    .trust-badges {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding: 1rem;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    @media (max-width: 520px) {
+      .trust-badges {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .trust-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.375rem;
+    }
+
+    .trust-badge__icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--success);
+    }
+
+    .trust-badge__icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .trust-badge__label {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .trust-badge__desc {
+      font-size: 0.6875rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* CTA */
+    .btn-place-order {
+      width: 100%;
+      height: 54px;
+      padding: 0 1.5rem;
+      background: var(--accent);
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background var(--transition), transform 0.1s;
+      letter-spacing: -0.01em;
+    }
+
+    .btn-place-order:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-place-order:active {
+      transform: scale(0.995);
+    }
+
+    .checkout-legal {
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .checkout-legal a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .checkout-footer {
+      margin-top: 0.5rem;
+    }
+
+    /* ─── Right: order summary ─── */
+    .checkout-sidebar {
+      background: var(--bg-summary);
+      border-left: 1px solid var(--summary-border);
+      padding: 2.5rem 3rem;
+      position: relative;
+    }
+
+    @media (min-width: 1000px) {
+      .checkout-sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        min-height: 100vh;
+      }
+    }
+
+  .checkout-sidebar__inner {
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 1000px) {
+      .checkout-sidebar__inner {
+        margin: 0;
+      }
+    }
+
+    /* Line item */
+    .line-item {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .line-item__image-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .line-item__image {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, #e8e8ea 0%, #d4d4d8 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .line-item__image svg {
+      width: 28px;
+      height: 28px;
+      opacity: 0.35;
+    }
+
+    .line-item__qty {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      background: #6b6b6b;
+      color: var(--white);
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--bg-summary);
+    }
+
+    .line-item__details {
+      flex: 1;
+      min-width: 0;
+      padding-top: 0.125rem;
+    }
+
+    .line-item__title {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .line-item__variant {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .line-item__price {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      flex-shrink: 0;
+      padding-top: 0.125rem;
+    }
+
+    .line-item--empty {
+      padding: 1.5rem;
+      text-align: center;
+      background: var(--white);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+    }
+
+    .line-item--empty p {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .line-item--empty code {
+      font-size: 0.75rem;
+      background: #eee;
+      padding: 0.125rem 0.375rem;
+      border-radius: 3px;
+    }
+
+    /* Totals */
+    .totals {
+      border-top: 1px solid var(--summary-border);
+      padding-top: 1.25rem;
+    }
+
+    .totals__row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.875rem;
+      margin-bottom: 0.625rem;
+      color: var(--text-secondary);
+    }
+
+    .totals__row .value {
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    .totals__row--shipping .value {
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    .totals__row--total {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--summary-border);
+      margin-bottom: 0;
+      font-size: 1rem;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .totals__row--total .value {
+      font-size: 1.375rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    /* Desktop sidebar duplicate hidden on mobile when using toggle */
+    @media (max-width: 999px) {
+      .checkout-sidebar.is-open .checkout-sidebar__inner {
+        padding: 1.25rem 1.5rem 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="checkout-shell">
+    <!-- Mobile summary bar -->
+    <button type="button" class="mobile-summary-toggle" id="mobile-summary-toggle" aria-expanded="false">
+      <span>
+        <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 8L1 3h10z"/></svg>
+        Show order summary
+      </span>
+      <span class="mobile-summary-total" id="mobile-total">—</span>
+    </button>
+
+    <!-- Left column -->
+    <main class="checkout-main">
+      <div class="checkout-main__inner">
+        <header class="store-header">
+          <a href="#" class="store-logo" onclick="return false;">Quiet Progress</a>
+          <nav class="breadcrumb" aria-label="Checkout progress">
+            <span class="active">Information</span>
+            <span class="sep" aria-hidden="true">›</span>
+            <span>Shipping</span>
+            <span class="sep" aria-hidden="true">›</span>
+            <span>Payment</span>
+          </nav>
+        </header>
+
+        <form id="checkout-form" novalidate>
+          <section class="form-section" aria-labelledby="contact-heading">
+            <h2 id="contact-heading" class="form-section__title">Contact information</h2>
+            <div class="field">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" placeholder="email@example.com" autocomplete="email" required>
+            </div>
+          </section>
+
+          <section class="form-section" aria-labelledby="shipping-heading">
+            <h2 id="shipping-heading" class="form-section__title">Shipping address</h2>
+            <div class="field">
+              <label for="name">Full name</label>
+              <input type="text" id="name" name="name" placeholder="First and last name" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="address">Address</label>
+              <input type="text" id="address" name="address" placeholder="Street address" autocomplete="street-address" required>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="city">City</label>
+                <input type="text" id="city" name="city" placeholder="City" autocomplete="address-level2" required>
+              </div>
+              <div class="field">
+                <label for="country">Country / region</label>
+                <select id="country" name="country" autocomplete="country-name" required>
+                  <option value="" disabled selected>Country</option>
+                  <option value="US">United States</option>
+                  <option value="CA">Canada</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="AU">Australia</option>
+                  <option value="DE">Germany</option>
+                  <option value="FR">France</option>
+                  <option value="NL">Netherlands</option>
+                  <option value="BE">Belgium</option>
+                  <option value="IE">Ireland</option>
+                  <option value="NZ">New Zealand</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section" aria-labelledby="payment-heading">
+            <h2 id="payment-heading" class="form-section__title">Payment</h2>
+            <p class="form-section__subtitle">All transactions are secure and encrypted.</p>
+
+            <div class="payment-box">
+              <div class="payment-box__header">
+                <span>Credit card</span>
+                <div class="card-icons" aria-hidden="true">
+                  <span>VISA</span>
+                  <span>MC</span>
+                  <span>AMEX</span>
+                </div>
+              </div>
+              <div class="payment-box__body">
+                <div class="field">
+                  <label for="card-number">Card number</label>
+                  <input type="text" id="card-number" name="card-number" placeholder="Card number" inputmode="numeric" autocomplete="cc-number" maxlength="19" required>
+                </div>
+                <div class="row card-row">
+                  <div class="field">
+                    <label for="expiry">Expiration date</label>
+                    <input type="text" id="expiry" name="expiry" placeholder="MM / YY" inputmode="numeric" autocomplete="cc-exp" maxlength="7" required>
+                  </div>
+                  <div class="field">
+                    <label for="cvv">Security code</label>
+                    <input type="text" id="cvv" name="cvv" placeholder="CVV" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <footer class="checkout-footer">
+            <div class="trust-badges" role="group" aria-label="Trust and security">
+              <div class="trust-badge">
+                <div class="trust-badge__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <span class="trust-badge__label">256-bit SSL</span>
+                <span class="trust-badge__desc">Encrypted checkout</span>
+              </div>
+              <div class="trust-badge">
+                <div class="trust-badge__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                </div>
+                <span class="trust-badge__label">Secure checkout</span>
+                <span class="trust-badge__desc">PCI compliant</span>
+              </div>
+              <div class="trust-badge">
+                <div class="trust-badge__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </div>
+                <span class="trust-badge__label">Money-back</span>
+                <span class="trust-badge__desc">30-day guarantee</span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-place-order" id="btn-submit">
+              Pay now
+            </button>
+            <p class="checkout-legal">
+              By completing your purchase you agree to our
+              <a href="#" onclick="return false;">Terms of Service</a> and
+              <a href="#" onclick="return false;">Refund Policy</a>.
+            </p>
+          </footer>
+        </form>
+      </div>
+    </main>
+
+    <!-- Right column: order summary -->
+    <aside class="checkout-sidebar" id="checkout-sidebar" aria-label="Order summary">
+      <div class="checkout-sidebar__inner">
+        <div id="line-items">
+          <div class="line-item--empty" id="line-item-empty">
+            <p>Add URL parameters to preview your order:<br><code>?product=Name&price=11&variant=Option</code></p>
+          </div>
+        </div>
+
+        <div class="totals">
+          <div class="totals__row">
+            <span>Subtotal</span>
+            <span class="value" id="subtotal">—</span>
+          </div>
+          <div class="totals__row totals__row--shipping">
+            <span>Shipping</span>
+            <span class="value" id="shipping">Free</span>
+          </div>
+          <div class="totals__row totals__row--total">
+            <span>Total</span>
+            <span class="value" id="total">—</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const product = params.get('product');
+      const price = params.get('price');
+      const variant = params.get('variant');
+
+      const SHIPPING = 0;
+
+      function formatPrice(value) {
+        const num = parseFloat(value);
+        if (Number.isNaN(num)) return '—';
+        return new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: 'USD',
+        }).format(num);
+      }
+
+      function escapeHtml(str) {
+        const el = document.createElement('div');
+        el.textContent = str;
+        return el.innerHTML;
+      }
+
+      function parsePrice(value) {
+        const num = parseFloat(value);
+        return Number.isNaN(num) ? 0 : num;
+      }
+
+      const subtotalEl = document.getElementById('subtotal');
+      const totalEl = document.getElementById('total');
+      const mobileTotalEl = document.getElementById('mobile-total');
+      const lineItemsEl = document.getElementById('line-items');
+      const emptyEl = document.getElementById('line-item-empty');
+      const btnSubmit = document.getElementById('btn-submit');
+
+      const subtotal = price ? parsePrice(price) : 0;
+      const total = subtotal + SHIPPING;
+      const formattedSubtotal = price ? formatPrice(subtotal) : '—';
+      const formattedTotal = price ? formatPrice(total) : '—';
+
+      subtotalEl.textContent = formattedSubtotal;
+      totalEl.textContent = formattedTotal;
+      mobileTotalEl.textContent = formattedTotal;
+
+      if (btnSubmit && price) {
+        btnSubmit.textContent = 'Pay ' + formattedTotal;
+      }
+
+      if (product || price || variant) {
+        if (emptyEl) emptyEl.remove();
+
+        const title = product || 'Product';
+        const variantText = variant || '';
+        const priceDisplay = price ? formatPrice(price) : '—';
+
+        lineItemsEl.innerHTML =
+          '<article class="line-item">' +
+            '<div class="line-item__image-wrap">' +
+              '<div class="line-item__image" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.5">' +
+                  '<rect x="3" y="3" width="18" height="18" rx="2"/>' +
+                  '<circle cx="8.5" cy="8.5" r="1.5"/>' +
+                  '<path d="M21 15l-5-5L5 21"/>' +
+                '</svg>' +
+              '</div>' +
+              '<span class="line-item__qty" aria-label="Quantity 1">1</span>' +
+            '</div>' +
+            '<div class="line-item__details">' +
+              '<p class="line-item__title">' + escapeHtml(title) + '</p>' +
+              (variantText ? '<p class="line-item__variant">' + escapeHtml(variantText) + '</p>' : '') +
+            '</div>' +
+            '<p class="line-item__price">' + escapeHtml(priceDisplay) + '</p>' +
+          '</article>';
+      }
+
+      // Mobile summary toggle
+      const toggle = document.getElementById('mobile-summary-toggle');
+      const sidebar = document.getElementById('checkout-sidebar');
+
+      if (toggle && sidebar) {
+        toggle.addEventListener('click', function () {
+          const open = sidebar.classList.toggle('is-open');
+          toggle.setAttribute('aria-expanded', open);
+          toggle.querySelector('span:first-child').innerHTML =
+            (open
+              ? '<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 4l5 5H1z"/></svg> Hide order summary'
+              : '<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 8L1 3h10z"/></svg> Show order summary');
+        });
+      }
+
+      // Card formatting
+      document.getElementById('card-number').addEventListener('input', function () {
+        let v = this.value.replace(/\D/g, '').slice(0, 16);
+        this.value = v.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+      });
+
+      document.getElementById('expiry').addEventListener('input', function () {
+        let v = this.value.replace(/\D/g, '').slice(0, 4);
+        this.value = v.length >= 2 ? v.slice(0, 2) + ' / ' + v.slice(2) : v;
+      });
+
+      document.getElementById('cvv').addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 4);
+      });
+
+      document.getElementById('checkout-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!this.checkValidity()) {
+          this.reportValidity();
+          return;
+        }
+        alert('Order placed (demo only). No data was sent.');
+      });
+    })();
+  </script>
+</body>
+</html>
